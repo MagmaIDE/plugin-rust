@@ -1,2 +1,5 @@
-grammars/
+grammars/*.dylib
+grammars/*.so
+grammars/*.dll
+grammars/build-*/
 .DS_Store
