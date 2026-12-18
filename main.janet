@@ -4,11 +4,9 @@
 (let [ed (option/get "rust-formatter-edition")]
   (language/setup-plugin
     {:id "rust"
-     :formatter {:command "rustfmt"
-                 :args (if (and ed (> (length ed) 0)) @["--edition" ed] @[])}
      :task-parser {:id "rust-cargo" :matcher "cargo"}
      :doctor {:label "Rust"
-              :tools ["cargo" "rustc" "rust-analyzer" "rustfmt" "cargo-clippy" "codelldb"]}
+              :tools ["cargo" "rustc" "cargo-clippy" "codelldb"]}
      :test-at-cursor {:err "No #[test] function found at or above cursor"}}))
 
 # ── Test detection & run-gutter ──────────────────────────────────────────────
@@ -57,51 +55,10 @@
 (run-gutter/register-handler "rust" rust-test-on-line
   (fn [buf _line name] (rust-run-single-test buf name)))
 
-# ── rust-analyzer & IDE commands ─────────────────────────────────────────────
-
-(defn- rust-lsp-doc-pos []
-  (when-let [buf (buffer/current)]
-    (when-let [path (buffer/path buf)]
-      (def off (or (buffer/cursor buf) 0))
-      (def pos (buffer/lsp-position buf off))
-      (string "{\"textDocument\":{\"uri\":\"file://" path "\"},"
-              "\"position\":{\"line\":" (get pos 0 0)
-              ",\"character\":" (get pos 1 0) "}}"))))
-
-(defn- rust-lsp-ready? []
-  (if (semantic/dumb-mode?)
-    (do (editor/echo "Rust analysis is still indexing (dumb mode)" "info") false)
-    true))
-
-(command/define "rust-expand-macro"
-  (fn [&]
-    (when (rust-lsp-ready?)
-      (when-let [params (rust-lsp-doc-pos)]
-        (lsp/request "rust" "rust-analyzer/expandMacro" params)))))
-
-(command/define "rust-open-docs"
-  (fn [&]
-    (when (rust-lsp-ready?)
-      (when-let [params (rust-lsp-doc-pos)]
-        (lsp/request "rust" "rust-analyzer/openDocs" params)))))
-
-(command/define "rust-parent-module"
-  (fn [&]
-    (when (rust-lsp-ready?)
-      (when-let [params (rust-lsp-doc-pos)]
-        (lsp/request "rust" "rust-analyzer/parentModule" params)))))
-
-(command/define "rust-reload-workspace"
-  (fn [&]
-    (when (rust-lsp-ready?)
-      (lsp/request "rust" "rust-analyzer/reloadWorkspace" "null")
-      (editor/echo "Reloading Cargo workspace…"))))
-
-(keymap/set "space c e" "rust-expand-macro" :rust-mode)
-(keymap/set "space c r" "rust-reload-workspace" :rust-mode)
-
 # ── Frameworks ───────────────────────────────────────────────────────────────
 
 (framework/register {:id "tauri" :name "Tauri" :kind "ui" :files ["src-tauri/tauri.conf.json"] :dep-file "Cargo.toml" :dep-keys ["tauri"]})
 (framework/register {:id "slint" :name "Slint" :kind "ui" :files [] :dep-file "Cargo.toml" :dep-keys ["slint"]})
 (framework/register {:id "dioxus" :name "Dioxus" :kind "ui" :files ["Dioxus.toml"] :dep-file "Cargo.toml" :dep-keys ["dioxus"]})
+
+(dofile (string (dyn :magma/plugin-dir) "/intel.janet"))

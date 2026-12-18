@@ -8,7 +8,6 @@
 (option/set-default "rust-comment-prefix" "// ")
 
 # LSP server executable
-(option/set-default "rust-lsp-command" "rust-analyzer")
 
 # rust-analyzer startup options (JSON): index eagerly, run build scripts and
 # proc macros so generated code resolves, prime caches, `cargo check` for
